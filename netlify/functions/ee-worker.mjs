@@ -12,11 +12,16 @@
 import { requireAdmin } from '../lib/auth.mjs'
 import { isScheduledInvocation } from '../lib/cron-auth.mjs'
 import { runOneJob } from '../lib/worker-run.mjs'
+import { hasWaitingJob } from '../lib/job-queue.mjs'
 
-// Every minute, so a job that misses the submit-time poke still starts within a
-// minute. Netlify ignores the timeout for a scheduled function (30 s cap); it
-// still applies when this runs on Vercel.
-export const config = { timeout: 300, schedule: '* * * * *' }
+// Jobs start the moment they are submitted (the submit-time poke) and the
+// background worker starts itself again while jobs remain, so this is only a
+// backstop: for a dropped poke, or a job whose worker died. Every 15 minutes
+// keeps an idle site to about 2,900 calls a month, and a tick that finds the
+// queue empty stops there without waking the background worker. Netlify
+// ignores the timeout for a scheduled function (30 s cap); it still applies
+// when this runs on Vercel.
+export const config = { timeout: 300, schedule: '*/15 * * * *' }
 
 /** Hand the run to the background function and wait only for its 202. */
 async function handOff(request, secret) {
@@ -46,6 +51,12 @@ export default async function handler(request) {
       + '; see docs/deploying.md.'
   }
   if (scheduled && pokeSecret && !process.env.VERCEL) {
+    // Most ticks find nothing to do. Answering here costs one small query;
+    // handing off would cost a second function call for no work.
+    if (!(await hasWaitingJob())) {
+      return new Response(JSON.stringify({ ok: true, idle: true }),
+        { headers: { 'content-type': 'application/json' } })
+    }
     try {
       const status = await handOff(request, pokeSecret)
       if (status === 202) {
