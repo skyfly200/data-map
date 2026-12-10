@@ -77,7 +77,8 @@ async function removeCheckpoint(path) {
  * `budgetMs` is how long this invocation may start new Earth Engine requests
  * for an enrich job, leaving headroom under the platform's own limit for the
  * request in flight and the write-back. A job that is not done by then saves a
- * checkpoint and goes back in the queue, and the next tick continues it.
+ * checkpoint and goes back in the queue, and the next run continues it (the
+ * background worker starts that run itself; see ee-worker-background).
  *
  * `limitMs` is when the platform kills the invocation. No Earth Engine request
  * is waited on past a few seconds before it, so a slow request pauses the job

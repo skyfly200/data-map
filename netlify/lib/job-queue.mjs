@@ -191,6 +191,30 @@ export async function submitGbifJob({ user, profile, spec: rawSpec, client = db(
  * time limit, and re-running it again would only leave it showing "running"
  * forever while spending quota each time, so it is failed with that reason.
  */
+/**
+ * Is there a job the worker would claim: one queued, or one still marked
+ * running on a lock that has expired (its worker died)?
+ *
+ * The scheduled backstop asks this before waking the background worker, so a
+ * quiet queue costs one small query and no second function call. When the
+ * database cannot be asked it answers yes, so a glitch never strands a job.
+ */
+export async function hasWaitingJob(client = adminClient()) {
+  if (!client) return false
+  const staleBefore = new Date(Date.now() - STALE_LOCK_MS).toISOString()
+  try {
+    const { data, error } = await client
+      .from('ee_jobs')
+      .select('id')
+      .or(`status.eq.queued,and(status.eq.running,locked_at.lt.${staleBefore})`)
+      .limit(1)
+    if (error) return true
+    return (data || []).length > 0
+  } catch {
+    return true
+  }
+}
+
 export async function claimNextJob(workerId) {
   const client = db()
   const staleBefore = new Date(Date.now() - STALE_LOCK_MS).toISOString()

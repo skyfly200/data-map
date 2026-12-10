@@ -80,7 +80,7 @@ supabase_migrations/001_user_settings_and_charts.sql
 | Variable | Where | What it is |
 |---|---|---|
 | `SUPABASE_SERVICE_ROLE_KEY` | functions | Bypasses row-level security. **Server only.** |
-| `WORKER_POKE_SECRET` | functions | **Required on Netlify for jobs over 30 seconds.** Any long random string. Netlify cuts scheduled functions off at 30 s and won't route a URL to them, so the scheduled `ee-worker` hands each run to `ee-worker-background` (15-minute limit) with this secret, and the submit endpoint uses it to start that function the moment a job is queued. Without it the job runs inside the scheduled function and stops at 30 s. **Server only.** |
+| `WORKER_POKE_SECRET` | functions | **Required on Netlify for jobs over 30 seconds.** Any long random string. Netlify cuts scheduled functions off at 30 s and won't route a URL to them, so the scheduled `ee-worker` hands each run to `ee-worker-background` (15-minute limit) with this secret, and the submit endpoint uses it to start that function the moment a job is queued. The background worker also uses it to start itself again while jobs remain, and the scheduled `ee-worker` (every 15 minutes) is only a backstop that wakes it when a job is waiting, so a quiet site makes almost no function calls. Without it the job runs inside the scheduled function and stops at 30 s. **Server only.** |
 
 This one is the difference between a member being able to *read* their tier and
 the server being able to *set* it. Tier and quota columns are deliberately not
