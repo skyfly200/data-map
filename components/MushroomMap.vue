@@ -1218,14 +1218,17 @@ onMounted(async () => {
     // Chunks first: the overview paints at once and the cells under the view
     // follow. Only when they were never built does this fall back to fetching
     // all 49.7 MB before drawing anything, which is what it used to do always.
+    // The first view is always a deliberate one: a shared link's, the last
+    // saved view, or the Colorado default for a first visit. Fitting to every
+    // observation would zoom out to the whole US, so the first draws skip it,
+    // including the chunk draws that arrive while loading; a later filter
+    // change still fits to what it leaves.
+    setFittedOnce(true)
+    setSuppressFit(true)
     try {
       const chunked = await loadProgressive(currentView())
       if (!chunked) await load()
       if (!data.value) throw new Error('no data')
-      // The first view is always a deliberate one: a shared link's, the last
-      // saved view, or the Colorado default for a first visit. Fitting to every
-      // observation would zoom out to the whole US, so the first draw skips it;
-      // a later filter change still fits to what it leaves.
       setSuppressFit(true)
       renderPoints(filteredData.value)
       if (shared.view) map.setView(shared.view.center, shared.view.zoom, { animate: false })

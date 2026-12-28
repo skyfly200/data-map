@@ -23,9 +23,11 @@ test('map share text names Nexstrata, not the repo', () => {
 test('map keeps its first view (Colorado default, saved or shared) instead of fitting to the whole US', () => {
   const src = read('components/MushroomMap.vue')
   assert.match(src, /setView\(\[39\.5, -105\.7\], 7\)/)
+  // Chunks drawn while loading must not fit either, so suppression starts before the load.
+  const pre = src.indexOf('setFittedOnce(true)\n    setSuppressFit(true)\n    try {\n      const chunked = await loadProgressive')
+  assert.ok(pre > 0, 'fit is suppressed before the progressive load starts')
   const i = src.indexOf('setSuppressFit(true)\n      renderPoints(filteredData.value)')
-  assert.ok(i > 0, 'first draw suppresses the fit')
-  assert.match(src.slice(i, i + 400), /setFittedOnce\(true\)/)
+  assert.ok(i > pre, 'and for the first full draw')
 })
 
 test('pages have their own titles and sign-in wording is consistent', () => {

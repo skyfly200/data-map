@@ -248,7 +248,7 @@
             {{ sel.n === 0 ? 'No finds logged here yet' : `Only ${sel.n} ${sel.n === 1 ? 'find' : 'finds'} here` }}, but the {{ layerSel === 'habitat' ? 'habitat match' : 'model blend' }}
             rates it <strong>{{ pct(sel.promise) }}</strong>. A prompt to look, not a forecast.
           </p>
-          <p v-else class="p-why">
+          <p v-else-if="sel.seasonalN" class="p-why">
             <strong>{{ sel.seasonalN }}</strong> of <strong>{{ sel.n }}</strong> past finds here are species in season {{ whenText }}.
             <template v-if="sel.n < 8"> Only {{ sel.n }} finds, so treat this as a hint.</template>
           </p>
@@ -358,7 +358,7 @@
             <div class="row2">
               <span v-if="c.components.length"><em>{{ topNames(c) }}</em></span>
               <span v-else-if="c.predicted">Model rates it {{ pct(c.promise) }}</span>
-              <span v-else>Few in-season finds</span>
+              <span v-else>No in-season finds</span>
               <span v-if="c.walkTier !== 'unknown'" class="chip" :class="{ ok: c.walkTier === 'roadside' }">{{ WALK_LABELS[c.walkTier] }}<template v-if="c.accessible"> · ♿</template></span>
               <span>{{ c.n }} finds<template v-if="cfg.showSample"> · {{ density(c) }}/km²</template></span>
               <span v-if="c.landCover && mode === 'forager'">{{ c.landCover }}</span>
