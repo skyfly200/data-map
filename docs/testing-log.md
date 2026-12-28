@@ -4,6 +4,21 @@ Results of hand tests run in a browser against a deployment. One section per pas
 
 ---
 
+## 2026-12-28 · Netlify deploy preview for PR #210 (`b633396`)
+
+Signed out, Chromium at 1440×900 and 500×900, fresh site storage. Checks the fixes in this PR. No data was created or changed.
+
+### Passed
+
+- **`ISSUE-7`**: `/foray` on 2026-12-28 with defaults lists 8 places, all **Low**, with "Nothing is in season near here within 14 days of Dec 28" above the list. "Why this grade?" reads "It reaches 1% of the lowest top mark the planner uses (5% adjusted score)".
+- **`ISSUE-8`**: on `/map` the tour opens with focus on Next; Escape closes it.
+- **First view**: `/map` opens on Colorado (zoom 7), not the whole US, at both widths.
+- **Phone key**: at 500 px the Key starts collapsed.
+- **Titles and share text**: tab titles read "Plan a foray · Nexstrata" and "Map · Nexstrata"; the Share button reads "48,240 mushroom observations · Nexstrata".
+- **404 page**: shows links to Map, Plan a foray, Charts and Guide under "Go to home".
+
+---
+
 ## 2026-12-10 · production (nexstrata.frontrangemycosociety.org) · master `ab8a135` (#209)
 
 Signed out, Chromium at desktop width (1440×813) and phone width (500×900), browser time zone UTC. No data was created or changed.
