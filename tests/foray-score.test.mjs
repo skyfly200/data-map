@@ -194,3 +194,38 @@ test('explainCell: mean, rank, blend and per-species timing', () => {
   assert.deepEqual(e.species[0], { species: 'A', count: 4, weight: 1, contribution: 0.4, dist: 3, iqr: 12 })
   assert.equal(explainCell({ ...cell, blend: { model: null } }, { cells: [], ranked: [], species: [], params: DEFAULT_PARAMS }).blend, null)
 })
+
+// ISSUE-7: off season every place scores near 0; the top mark must not shrink
+// with them, or a place with no in-season finds reads Great.
+test('grading: near-zero scores grade Low, not Great (top mark floor)', async () => {
+  const { GRADE_MIN_TOP, gradeRef } = await import('../composables/forayScore.ts')
+  // December near Boulder: zero-score cells lifted only by shrinkage toward a tiny mean.
+  const cells = [0.0004, 0.0006, 0.0009, 0.0011, 0.0012].map((final) => ({ score: 0, final }))
+  const graded = gradeScores(cells, 'final')
+  assert.ok(graded.every((c) => scoreBand(c.t) === 'Low'))
+  assert.deepEqual(gradeRef(cells.map((c) => c.final)), { top: GRADE_MIN_TOP, floored: true })
+  // A real season keeps its own top mark, and the best places still read Great.
+  const season = [0.05, 0.1, 0.2, 0.3].map((final) => ({ score: 0, final }))
+  assert.equal(gradeRef(season.map((c) => c.final)).floored, false)
+  assert.equal(scoreBand(gradeScores(season, 'final').at(-1).t), 'Great')
+  // A season/history reference below the floor is floored too.
+  assert.deepEqual(gradeRef([0.3], 0.01), { top: GRADE_MIN_TOP, floored: true })
+  assert.deepEqual(gradeRef([0, 0]), { top: null, floored: false })
+})
+
+test('nothingInSeason: only when no scored place has an in-season find', async () => {
+  const { nothingInSeason } = await import('../composables/forayScore.ts')
+  assert.equal(nothingInSeason([{ seasonalN: 0 }, { seasonalN: 0 }]), true)
+  assert.equal(nothingInSeason([{ seasonalN: 0 }, { seasonalN: 2 }]), false)
+  assert.equal(nothingInSeason([]), false)
+  // Predicted places neither count as in season nor keep the notice away on their own.
+  assert.equal(nothingInSeason([{ seasonalN: 0, predicted: true }]), false)
+  assert.equal(nothingInSeason([{ seasonalN: 0 }, { seasonalN: 0, predicted: true }]), true)
+})
+
+test('explainCell reports when the floor set the top mark', () => {
+  const cell = { key: 'a', n: 4, seasonalN: 0, score: 0, adj: 0.0005, t: 0.01, final: 0.001, components: [] }
+  const e = explainCell(cell, { cells: [cell], ranked: [cell], species: [], params: DEFAULT_PARAMS, top: 0.1, floored: true })
+  assert.equal(e.floored, true)
+  assert.equal(e.band, 'Low')
+})

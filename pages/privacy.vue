@@ -5,5 +5,5 @@
 <script setup>
 import source from '~/content/privacy.md?raw'
 
-useHead({ title: 'Privacy Policy · data-map' })
+useHead({ title: 'Privacy Policy · Nexstrata' })
 </script>

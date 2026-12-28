@@ -75,26 +75,26 @@ Plan from Skyler, grouped. Order runs top to bottom: quick wins and shared layou
 Ideas noted while testing in a browser. Not planned or prioritised yet; move one into Wanted or Planned to start it. Source: `docs/testing-log.md` (2026-12-10, signed out, desktop and phone width). Most fit under `WANT-21`.
 
 **`/foray`**
-- When nothing is in season near the start, say so plainly instead of listing places (see `ISSUE-7`). Offer "try next month" or "widen the window".
+- ~~When nothing is in season near the start, say so plainly~~ Done (ISSUE-7 fix): a note above the list points to another month.
 - Show why a place is listed in one short line on the card ("4 finds, none in season") before the full "Why this grade?" breakdown.
 - Explain "Skip towns" in place: places named Thornton or Broomfield still show with it on, because the label is the nearest town name, not the cell. Show "near Thornton" or the land cover instead (`WANT-20`).
 - "Where few have looked" is disabled until a model layer is picked. Say why next to it, or default to the model blend when one exists.
 - "Use my location" shows "Locating…" disabled while the browser asks; add a cancel and a time-out message.
-- Escape closes the open card or menu, as on `/map`.
+- Escape closes the open card or menu, as on `/map`. (The map tour now closes on Escape, ISSUE-8.)
 - At phone width the controls fill the first screen and the map starts below the fold. Collapse the controls to a one-line summary ("Boulder · 25 mi · 45 min · Now") once a search has run.
 
 **`/map`**
-- Open on the user's region (Colorado for FRMS, or the last view) instead of the whole US.
+- ~~Open on the user's region instead of the whole US~~ Done: the first draw keeps the Colorado default, the saved view or a shared link's view.
 - Remember layer choices (for example Access on) across reloads.
-- Layer manager: collapse groups by default and move long descriptions behind an info button; at present every group opens with full paragraphs, which is a long scroll on a phone.
-- Key: hide by default at phone width, or make it smaller; it covers the lower map. Label clusters by what they mean, not "Cluster 0 to 3".
-- Share text says "48,240 mushroom observations: data-map"; use "Nexstrata" and the same count as the home page (48,233 there).
+- Layer manager: collapse groups by default and move long descriptions behind an info button; at present every group opens with full paragraphs, which is a long scroll on a phone. (Notes are already clamped to two lines; the full note now shows on hover.)
+- ~~Key: hide by default at phone width~~ Done: collapsed below 640 px unless the user opened it before. Still open: label clusters by what they mean, not "Cluster 0 to 3".
+- ~~Share text says "data-map"~~ Done: "… · Nexstrata". Still open: the map and home page counts differ (48,240 and 48,233).
 - Hover tooltips on clusters and foray markers sometimes stack two or three copies of the same text.
 - Member-only layers are listed with a small "member" tag for signed-out users. Group them or explain what signing in unlocks.
 
 **Navigation and sign-in**
 - "Dashboard" is the first nav item but dead-ends for signed-out users; hide it or show a preview with a sign-in prompt.
-- Use one word for signing in: the header says "Sign in", the dashboard says "Log in".
-- Give `/dashboard`, `/login` and other pages their own titles; several share "Nexstrata · Mushroom Observations".
-- The 404 page has only "Go to home"; add the main links (Map, Plan a foray, Species).
+- ~~Use one word for signing in~~ Done: the dashboard now says "Sign in".
+- ~~Give pages their own titles~~ Done for Dashboard, Sign in, Map, Charts, Data, Jobs, Models, Analysis, Custom layers, Coverage, Admin, Terms and Privacy.
+- ~~The 404 page has only "Go to home"~~ Done: links to Map, Plan a foray, Charts and Guide.
 - Home page labels Modeling "Roadmap" although model layers ship; update the label.

@@ -710,7 +710,7 @@ const datasetLabel = computed(() => {
 const shareTitle = computed(() => {
   const n = filteredData.value?.features?.length || 0
   const what = speciesFilter.value?.length === 1 ? speciesFilter.value[0] : 'mushroom observations'
-  return `${n.toLocaleString()} ${what}: data-map`
+  return `${n.toLocaleString()} ${what} · Nexstrata`
 })
 
 
@@ -1197,7 +1197,7 @@ onMounted(async () => {
     appearance.loadFromStorage()
 
     // Restore the last saved view so returning users land where they left off.
-    // A shared link or fit-to-data will override this below.
+    // A shared link overrides this below.
     try {
       const saved = JSON.parse(localStorage.getItem('map-last-view') || 'null')
       if (saved?.bounds && saved?.zoom) {
@@ -1222,16 +1222,15 @@ onMounted(async () => {
       const chunked = await loadProgressive(currentView())
       if (!chunked) await load()
       if (!data.value) throw new Error('no data')
-      // A link carrying a view sets it explicitly; skip the fit-to-data that would
-      // otherwise throw that view away.
-      if (shared.view) setSuppressFit(true)
+      // The first view is always a deliberate one: a shared link's, the last
+      // saved view, or the Colorado default for a first visit. Fitting to every
+      // observation would zoom out to the whole US, so the first draw skips it;
+      // a later filter change still fits to what it leaves.
+      setSuppressFit(true)
       renderPoints(filteredData.value)
-      if (shared.view) {
-        map.setView(shared.view.center, shared.view.zoom, { animate: false })
-        // The map is now deliberately placed, so the chunks that arrive for this
-        // view must not refit it away.
-        setFittedOnce(true)
-      }
+      if (shared.view) map.setView(shared.view.center, shared.view.zoom, { animate: false })
+      // The map is now placed, so the chunks that arrive for this view must not refit it away.
+      setFittedOnce(true)
       renderHeatmap()
       // If arriving via "Open on map" from a chart, focus that observation now.
       if (focusObservation.value) applyFocus(focusObservation.value)

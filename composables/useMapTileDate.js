@@ -1,5 +1,6 @@
 import { onMounted, ref } from 'vue'
 import { TILE_LAYERS, layerDate } from '~/composables/mapLayers'
+import { initialKeyCollapsed } from '~/composables/mapKey'
 
 export const MAP_MAX_ZOOM = 19
 
@@ -23,7 +24,9 @@ export function useMapTileDate({ mapRef, mapView }) {
     try { localStorage.setItem(KEY_COLLAPSED, v ? '1' : '0') } catch { /* private mode */ }
   }
   onMounted(() => {
-    try { keyCollapsed.value = localStorage.getItem(KEY_COLLAPSED) === '1' } catch { /* ignore */ }
+    let stored = null
+    try { stored = localStorage.getItem(KEY_COLLAPSED) } catch { /* ignore */ }
+    keyCollapsed.value = initialKeyCollapsed(stored, window.innerWidth)
   })
 
   function upscaleNote(n) {

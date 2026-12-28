@@ -17,15 +17,16 @@
       <div class="tour-acts">
         <button v-if="i > 0" class="tour-btn ghost" @click="i -= 1">Back</button>
         <button class="tour-btn ghost skip" @click="dismiss">{{ i === STEPS.length - 1 ? 'Close' : 'Skip' }}</button>
-        <button v-if="i < STEPS.length - 1" class="tour-btn primary" @click="i += 1">Next</button>
-        <button v-else class="tour-btn primary" @click="dismiss">Explore the map</button>
+        <button v-if="i < STEPS.length - 1" ref="primaryBtn" class="tour-btn primary" @click="i += 1">Next</button>
+        <button v-else ref="primaryBtn" class="tour-btn primary" @click="dismiss">Explore the map</button>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { tourKeyAction } from '~/composables/tourKeys'
 
 // A first-run tour of the map, shown once and then never again unless replayed.
 //
@@ -85,11 +86,34 @@ const STEPS = [
 const open = ref(false)
 const i = ref(0)
 
-function start() { i.value = 0; open.value = true }
+const primaryBtn = ref(null)
+let returnFocus = null
+
+function start() {
+  i.value = 0
+  open.value = true
+  // Move focus into the card so Escape and Enter work at once, and remember where it was.
+  returnFocus = document.activeElement
+  nextTick(() => primaryBtn.value?.focus?.())
+}
 
 function dismiss() {
   open.value = false
   try { localStorage.setItem(SEEN_KEY, '1') } catch { /* private mode; just close */ }
+  returnFocus?.focus?.()
+  returnFocus = null
+}
+
+// Escape closes the tour, as it does the layer manager and popovers (ISSUE-8).
+function onKey(e) {
+  if (!open.value) return
+  const act = tourKeyAction(e.key, i.value, STEPS.length)
+  if (!act) return
+  e.preventDefault()
+  if (act === 'close') dismiss()
+  else if (act === 'next') i.value += 1
+  else i.value -= 1
+  nextTick(() => primaryBtn.value?.focus?.())
 }
 
 function seen() {
@@ -104,8 +128,12 @@ onMounted(() => {
   if (!seen()) start()
   // Lets a menu item or shortcut replay the tour: dispatch 'map-tour-open'.
   window.addEventListener('map-tour-open', onReplay)
+  window.addEventListener('keydown', onKey)
 })
-onBeforeUnmount(() => window.removeEventListener('map-tour-open', onReplay))
+onBeforeUnmount(() => {
+  window.removeEventListener('map-tour-open', onReplay)
+  window.removeEventListener('keydown', onKey)
+})
 
 defineExpose({ start })
 </script>

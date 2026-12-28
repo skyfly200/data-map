@@ -382,6 +382,7 @@ import { useUnits } from '~/composables/useUnits'
 import { useSavedCharts } from '~/composables/useSavedCharts'
 import { describeChart, encodeChartConfig } from '~/composables/chartConfig'
 import { ALL_CATEGORY, ALL_NUMERIC } from '~/composables/useChartFields'
+useHead({ title: 'Charts · Nexstrata' })
 
 // ── Analysis ────────────────────────────────────────────────────────────────
 const ANALYSIS_TABS = [

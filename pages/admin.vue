@@ -372,6 +372,7 @@ import { computed, ref, reactive, onMounted } from 'vue'
 import { TIERS, neverExpires } from '~/netlify/lib/tiers.mjs'
 import { DEFAULT_LIMITS, quotaFraction, rollUpUsage } from '~/netlify/lib/quotas.mjs'
 import { LAYER_PRESETS, applyPreset } from '~/netlify/lib/ee-custom-layers.mjs'
+useHead({ title: 'Admin · Nexstrata' })
 
 const membership = useMembership()
 const { accessToken } = useAuth()

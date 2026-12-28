@@ -10,6 +10,7 @@
 </template>
 
 <script setup>
+useHead({ title: 'Map · Nexstrata' })
 // The map itself is a client-only component (Leaflet needs the DOM).
 const route = useRoute()
 const datasetsApi = useDatasets()

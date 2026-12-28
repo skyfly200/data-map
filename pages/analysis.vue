@@ -171,6 +171,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useUnits } from '~/composables/useUnits'
+useHead({ title: 'Analysis · Nexstrata' })
 
 const TABS = [
   { key: 'drivers', label: 'What relates to what', hint: 'Which environmental variables move together' },

@@ -515,6 +515,7 @@ import {
 } from '~/netlify/lib/maxent.mjs'
 import { VISIBILITY_LABELS } from '~/composables/useDatasets'
 import { countForTaxon, datasetHasTaxon } from '~/netlify/lib/dataset-taxa.mjs'
+useHead({ title: 'Jobs · Nexstrata' })
 
 const membership = useMembership()
 const jobsApi = useEeJobs()
