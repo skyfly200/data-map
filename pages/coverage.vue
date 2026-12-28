@@ -42,6 +42,7 @@
 </template>
 
 <script setup>
+useHead({ title: 'Coverage · Nexstrata' })
 const { load, pending } = useObservations()
 const { coverage } = useAnalysis()
 onMounted(() => { load() })

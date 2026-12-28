@@ -182,7 +182,7 @@
               <span class="lm-row-name">{{ o.name }}</span>
               <span v-if="eeLoading.has(o.key)" class="lm-ee-spinner" aria-label="Rendering…" title="Rendering layer…"></span>
               <em v-if="o.tier && o.tier !== 'free'" class="lm-tier">{{ o.tier }}</em>
-              <small v-if="o.note" class="lm-note">{{ o.note }}</small>
+              <small v-if="o.note" class="lm-note" :title="o.note">{{ o.note }}</small>
             </span>
           </label>
         </div>

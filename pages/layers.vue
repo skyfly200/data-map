@@ -124,6 +124,7 @@
 <script setup>
 import { computed, ref, reactive, onMounted } from 'vue'
 import { LAYER_PRESETS, applyPreset } from '~/netlify/lib/ee-custom-layers.mjs'
+useHead({ title: 'Custom layers · Nexstrata' })
 
 const membership = useMembership()
 const { accessToken } = useAuth()

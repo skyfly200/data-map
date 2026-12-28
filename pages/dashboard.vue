@@ -2,7 +2,7 @@
   <div v-if="!isAuthed" class="dash-guard">
     <h2>Dashboard</h2>
     <p>Sign in to see and customise your dashboard.</p>
-    <NuxtLink to="/login" class="btn primary">Log in</NuxtLink>
+    <NuxtLink to="/login" class="btn primary">Sign in</NuxtLink>
   </div>
 
   <div v-else class="dashboard">
@@ -156,6 +156,7 @@ import DashboardQuota from '~/components/DashboardQuota.vue'
 import DashboardWeatherForecast from '~/components/DashboardWeatherForecast.vue'
 import DashboardRecentRainTemp from '~/components/DashboardRecentRainTemp.vue'
 import DashboardSeasonOutlook from '~/components/DashboardSeasonOutlook.vue'
+useHead({ title: 'Dashboard · Nexstrata' })
 
 const { isAuthed } = useAuth()
 const {

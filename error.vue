@@ -11,6 +11,12 @@
       <h1 class="err-title">{{ title }}</h1>
       <p class="err-msg">{{ error.message || 'Something went wrong.' }}</p>
       <NuxtLink to="/" class="err-home">Go to home ›</NuxtLink>
+      <nav v-if="error.statusCode === 404" class="err-links" aria-label="Main pages">
+        <NuxtLink to="/map">Map</NuxtLink>
+        <NuxtLink to="/foray">Plan a foray</NuxtLink>
+        <NuxtLink to="/charts">Charts</NuxtLink>
+        <NuxtLink to="/guide">Guide</NuxtLink>
+      </nav>
     </main>
   </div>
 </template>
@@ -70,4 +76,7 @@ body { font-family: system-ui, -apple-system, sans-serif; color: var(--text); ba
   font-size: 0.9rem;
 }
 .err-home:hover { background: color-mix(in srgb, var(--accent, #2a78d6) 10%, transparent); }
+.err-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin-top: 18px; font-size: 0.9rem; }
+.err-links a { color: var(--muted, #9aa4b2); text-decoration: none; }
+.err-links a:hover { color: var(--accent, #34c46a); text-decoration: underline; }
 </style>

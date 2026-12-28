@@ -78,6 +78,7 @@
 </template>
 
 <script setup>
+useHead({ title: 'Sign in · Nexstrata' })
 const { user, isAuthed, configured, signInWithOtp, signInWithPassword, signUp, signInWithOAuth, signInWithPasskey, registerPasskey, signOut } = useAuth()
 
 const route = useRoute()

@@ -103,6 +103,7 @@
 <script setup>
 import { ref } from 'vue'
 import { useObservations } from '~/composables/useObservations'
+useHead({ title: 'Data · Nexstrata' })
 
 const filtersOpen = ref(import.meta.client ? window.innerWidth > 900 : true)
 

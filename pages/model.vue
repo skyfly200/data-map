@@ -507,6 +507,7 @@ import { useMaxEnt } from '~/composables/useMaxEnt'
 import { MAXENT_PREDICTORS, DEFAULT_PREDICTORS, DEFAULT_CONTRIBUTION_THRESHOLD } from '~/netlify/lib/maxent.mjs'
 import MaxEntTutorial from '~/components/MaxEntTutorial.vue'
 import ModelComparison from '~/components/ModelComparison.vue'
+useHead({ title: 'Models · Nexstrata' })
 
 // ── Tab + mode state ──────────────────────────────────────────────────────────
 const route = useRoute()

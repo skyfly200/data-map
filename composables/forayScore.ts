@@ -309,13 +309,44 @@ export function referenceTop(values: number[], q = GRADE_TOP_QUANTILE): number |
 }
 
 /**
+ * The lowest top mark a grade can be a share of, on the absolute scale (an
+ * adjusted score of 5%). Off season every place scores close to 0, and the
+ * strongest tenth of a set of near-zero scores is itself near zero, so without
+ * a floor a place with no in-season finds read Great ("100% of the top mark").
+ * With it, Great needs an adjusted score of at least 3.75% (ISSUE-7).
+ */
+export const GRADE_MIN_TOP = 0.1
+
+/**
+ * The top mark grades are a share of: `top` (a reference from the season or
+ * past seasons) when given, else the cells' own 90th percentile, never below
+ * GRADE_MIN_TOP. `floored` says the floor set it. `top` is null when nothing
+ * scores above 0.
+ */
+export function gradeRef(values: number[], top?: number | null): { top: number | null, floored: boolean } {
+  const ref = top && top > 0 ? top : referenceTop(values)
+  if (!ref) return { top: null, floored: false }
+  return ref < GRADE_MIN_TOP ? { top: GRADE_MIN_TOP, floored: true } : { top: ref, floored: false }
+}
+
+/**
  * Grade cells into `t` (0..1) by `key`, a value on the absolute scale (see
- * scoreUnits), as a share of `top`, the reference top mark (capped at 1).
+ * scoreUnits), as a share of the top mark from gradeRef (capped at 1).
  * Without a top (no reference yet) the cells grade against themselves.
  */
 export function gradeScores<T extends { score: number }>(cells: T[], key: keyof T & string, top?: number | null): (T & { t: number })[] {
-  const ref = top && top > 0 ? top : referenceTop(cells.map((c) => Number(c[key]) || 0))
+  const ref = gradeRef(cells.map((c) => Number(c[key]) || 0), top).top
   return cells.map((c) => ({ ...c, t: ref ? Math.min(1, Math.max(0, Number(c[key]) || 0) / ref) : 0 }))
+}
+
+/**
+ * True when places are listed but none has a find of a species in season:
+ * the planner then says so rather than presenting the list as good spots.
+ * Predicted (model-only) places do not count either way.
+ */
+export function nothingInSeason(cells: { seasonalN: number, predicted?: boolean }[]): boolean {
+  const scoredCells = cells.filter((c) => !c.predicted)
+  return scoredCells.length > 0 && scoredCells.every((c) => !c.seasonalN)
 }
 
 /**
@@ -376,6 +407,8 @@ export interface Explanation {
   of: number
   /** The reference top mark the grade is a share of (absolute scale). */
   top: number | null
+  /** True when GRADE_MIN_TOP set the top mark because little scores (off season). */
+  floored: boolean
   blend: BlendParts | null
   /** The value graded, on the absolute scale (blend when a model is mixed in). */
   value: number
@@ -391,7 +424,7 @@ export interface Explanation {
  */
 export function explainCell(
   cell: { key: string, n: number, seasonalN: number, score: number, adj: number, t: number, final: number, components: ScoreComponent[], blend?: BlendParts | null },
-  ctx: { cells: { key: string, score: number, n: number }[], ranked: { key: string }[], species: SeasonSpeciesLike[], params: ForayParams, top?: number | null },
+  ctx: { cells: { key: string, score: number, n: number }[], ranked: { key: string }[], species: SeasonSpeciesLike[], params: ForayParams, top?: number | null, floored?: boolean },
 ): Explanation {
   let num = 0, den = 0
   for (const c of ctx.cells) { num += c.score * c.n; den += c.n }
@@ -401,7 +434,7 @@ export function explainCell(
     band: scoreBand(cell.t), t: cell.t, grading: ctx.params.grading,
     n: cell.n, seasonalN: cell.seasonalN, raw: cell.score, adj: cell.adj,
     mean: den ? num / den : 0, priorFinds: ctx.params.priorFinds,
-    rank: idx + 1, of: ctx.ranked.length, top: ctx.top ?? null,
+    rank: idx + 1, of: ctx.ranked.length, top: ctx.top ?? null, floored: !!ctx.floored,
     blend: cell.blend && cell.blend.model != null ? cell.blend : null,
     value: cell.final,
     species: cell.components.map((x) => ({

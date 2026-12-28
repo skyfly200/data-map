@@ -248,7 +248,7 @@
             {{ sel.n === 0 ? 'No finds logged here yet' : `Only ${sel.n} ${sel.n === 1 ? 'find' : 'finds'} here` }}, but the {{ layerSel === 'habitat' ? 'habitat match' : 'model blend' }}
             rates it <strong>{{ pct(sel.promise) }}</strong>. A prompt to look, not a forecast.
           </p>
-          <p v-else class="p-why">
+          <p v-else-if="sel.seasonalN" class="p-why">
             <strong>{{ sel.seasonalN }}</strong> of <strong>{{ sel.n }}</strong> past finds here are species in season {{ whenText }}.
             <template v-if="sel.n < 8"> Only {{ sel.n }} finds, so treat this as a hint.</template>
           </p>
@@ -279,7 +279,8 @@
               </li>
               <li>
                 <strong>{{ selWhy.band }}.</strong>{{ ' ' }}
-                It reaches {{ pct(selWhy.t) }} of the top mark, which is set by the strongest tenth of places {{ GRADING_REF[selWhy.grading] }}<template v-if="selWhy.top"> ({{ pct(selWhy.top * ABSOLUTE_FULL) }} adjusted score)</template>.
+                <template v-if="selWhy.floored">It reaches {{ pct(selWhy.t) }} of the lowest top mark the planner uses ({{ pct(selWhy.top * ABSOLUTE_FULL) }} adjusted score), because little is in season {{ GRADING_REF[selWhy.grading] }}.</template>
+                <template v-else>It reaches {{ pct(selWhy.t) }} of the top mark, which is set by the strongest tenth of places {{ GRADING_REF[selWhy.grading] }}<template v-if="selWhy.top"> ({{ pct(selWhy.top * ABSOLUTE_FULL) }} adjusted score)</template>.</template>
                 Ranked {{ selWhy.rank }} of {{ selWhy.of }}. Great is 75% and up, Good 50%, Fair 25%.
               </li>
             </ol>
@@ -330,6 +331,11 @@
           <template v-else>No places pass the current filters. Turn a switch off{{ access.loaded.value && !sw.includeUnknown ? ' or keep unknown places' : '' }}.</template>
         </div>
 
+        <p v-if="offSeason" class="empty off-season" role="status">
+          Nothing is in season near here {{ whenText }}. None of these places has a past find of a species in season then, so they are listed only for reference.
+          Pick another month under Filters, When.
+        </p>
+
         <p v-if="cfg.showCaveats && shown.length" class="caveat">
           Scores come from past iNaturalist finds, not surveys, and cover only cells with at least {{ params.minSample }} finds<template v-if="blendOn">, plus predicted places from the model blend</template>.
           A blank area is unsampled, not poor. Score is each cell's share of finds that are in-season species, weighted by phenology
@@ -352,7 +358,7 @@
             <div class="row2">
               <span v-if="c.components.length"><em>{{ topNames(c) }}</em></span>
               <span v-else-if="c.predicted">Model rates it {{ pct(c.promise) }}</span>
-              <span v-else>Few in-season finds</span>
+              <span v-else>No in-season finds</span>
               <span v-if="c.walkTier !== 'unknown'" class="chip" :class="{ ok: c.walkTier === 'roadside' }">{{ WALK_LABELS[c.walkTier] }}<template v-if="c.accessible"> · ♿</template></span>
               <span>{{ c.n }} finds<template v-if="cfg.showSample"> · {{ density(c) }}/km²</template></span>
               <span v-if="c.landCover && mode === 'forager'">{{ c.landCover }}</span>
@@ -466,7 +472,7 @@ import { CELL_SIZES, todayOfYear, useMapHeatmaps } from '~/composables/useMapHea
 import { rampColor } from '~/composables/ramps'
 import {
   ABSOLUTE_FULL, DEFAULT_PARAMS, GRADINGS, GRADING_LABELS, MAX_RANGE_DAYS, MONTH_LABELS, PARAM_LIMITS, adjustForSample, blendScore, daysBetween,
-  explainCell, gradeScores, paramsAreDefault, paramsToQuery, parseParams, rankCells, referenceTop, resolvePlan, scoreBand, scoreUnits,
+  explainCell, gradeRef, gradeScores, nothingInSeason, paramsAreDefault, paramsToQuery, parseParams, rankCells, referenceTop, resolvePlan, scoreBand, scoreUnits,
   seasonSampleDays,
 } from '~/composables/forayScore'
 import {
@@ -727,7 +733,7 @@ const adjusted = computed(() => {
 // Every graded cell. `final` is on the absolute scale (scoreUnits): the finds
 // score alone, or blended with the model where a layer is mixed in. With the
 // blend on, the promising "few have looked" places join as predicted cells.
-const scored = computed(() => {
+const prescored = computed(() => {
   const mix = blendOn.value ? params.modelMix : 0
   const cells = adjusted.value.map((c) => {
     const b = mix ? blendScore(c.adj, c.n, modelVals.value.get(c.key)?.value, mix) : null
@@ -744,8 +750,11 @@ const scored = computed(() => {
       })
     }
   }
-  return gradeScores(cells, 'final', gradeTop.value)
+  return cells
 })
+// The top mark the grades are a share of, floored so off-season places don't read Great (ISSUE-7).
+const gradeInfo = computed(() => gradeRef(prescored.value.map((c) => c.final), gradeTop.value))
+const scored = computed(() => gradeScores(prescored.value, 'final', gradeInfo.value.top))
 // Best-first over the whole region, for the rank in "Why this grade?".
 const graded = computed(() => rankCells(scored.value, Infinity, 'final'))
 // Scores and colours are graded over the whole region before the distance
@@ -776,6 +785,8 @@ const ranked = computed(() => {
   const top = rankCells(shown.value, cfg.value.listLimit, 'final')
   return origin.value && sortBy.value === 'near' ? sortByDistance(top) : top
 })
+// Places are listed but none has an in-season find (ISSUE-7): say so above the list.
+const offSeason = computed(() => !pending.value && nothingInSeason(ranked.value))
 const rows = computed(() => buildShortlist(ranked.value.map((c) => ({
   ...c,
   placeName: placeNames.nameAt(c.lat, c.lon),
@@ -956,7 +967,7 @@ watch([near, ranked, walkActive], () => {
   walk.refresh(want.filter((c) => !c.predicted || walkActive.value))
 })
 const selWhy = computed(() => (sel.value && !sel.value.predicted
-  ? explainCell(sel.value, { cells: adjusted.value, ranked: graded.value, species: base.value.species || [], params, top: gradeTop.value })
+  ? explainCell(sel.value, { cells: adjusted.value, ranked: graded.value, species: base.value.species || [], params, top: gradeInfo.value.top, floored: gradeInfo.value.floored })
   : null))
 // Names for the listed places, best first, then the selected one and the "few have looked" ones.
 watch([ranked, sel, () => opps.value.ranked], () => {
